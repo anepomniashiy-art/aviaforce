@@ -159,10 +159,10 @@ if('IntersectionObserver' in window){
   const appear=new IntersectionObserver(entries=>entries.forEach(e=>{
     if(!e.isIntersecting)return;
     e.target.classList.add('seen');appear.unobserve(e.target);
-    if(e.target.classList.contains('warehouse')&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+    if(e.target.classList.contains('warehouse')&&!document.body.classList.contains('motion-off')&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
       const start=performance.now(),output=one('#area');
       function count(now){
-        const u=Math.max(0,Math.min((now-start)/1350,1));
+        const u=document.body.classList.contains('motion-off')?1:Math.max(0,Math.min((now-start)/1350,1));
         const n=Math.round(1200*(1-Math.pow(1-u,4)));
         output.textContent=n>=1000?'1 '+String(n-1000).padStart(3,'0'):String(n);
         if(u<1)requestAnimationFrame(count);
@@ -213,41 +213,6 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
 }));
 
 
-if(motion){
- const shots=many('.shot'),labels=many('.frame-name span'), track=one('.bar i'),dial=one('.orbit'),number=one('#frame-no');
- const duration=9500;
- let frame=0,visible=true,spent=0,start=0,raf=0;
- function paint(){
-   const v=spent/duration;
-   track.style.transform='scaleX('+v+')';
-   dial.style.strokeDashoffset=String(1-v);
-   shots[frame].style.setProperty('--zoom',String(1.002+v*.053));
- }
- function show(next){
-   frame=(next+shots.length)%shots.length;spent=start=0;
-   shots.forEach((s,i)=>{s.classList.toggle('active',i===frame);labels[i].hidden=i!==frame});
-   number.textContent=String(frame+1).padStart(2,'0');paint();
- }
- function tick(now){
-   if(start)spent+=Math.max(0,Math.min(120,now-start));
-   start=now;if(spent>=duration)show(frame+1);else paint();
-   raf=requestAnimationFrame(tick);
- }
- function play(){
-   cancelAnimationFrame(raf);start=0;motionLabel();
-   if(!paused&&visible&&!document.hidden)raf=requestAnimationFrame(tick);
- }
- motion.addEventListener('click',()=>{paused=!paused;play()});
- one('#scene-back').addEventListener('click',()=>show(frame-1));
- one('#scene-next').addEventListener('click',()=>show(frame+1));
- listen(reduced,()=>{paused=reduced.matches;play()});
- document.addEventListener('visibilitychange',play);
- if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
-   visible=entries[0].isIntersecting;play()
- }).observe(one('.hero'));
- one('.reel').hidden=false;
- show(0);play();
-}
 })();
 
 // Keep native image links available when a modal viewer is not supported.
@@ -312,4 +277,127 @@ if(motion){
    viewer.showModal();
    document.documentElement.classList.add('gear-lock');
  });
+})();
+
+// Both enquiry types use the same public Web3Forms delivery alias.
+(() => {
+  'use strict';
+  const foot = document.querySelector('#contact .feedback');
+  if (!foot || !HTMLDialogElement.prototype.showModal || window.AviaText) return;
+  const ru=document.documentElement.lang === 'ru', tr=(a,b)=>ru?a:b;
+  const quote=tr('Запросить цену','Request a quote'), write=tr('Написать письмо','Send a message');
+  const contact='info@aviaforce.ru';
+  const forms=new Map();
+  const bar=document.createElement('div');
+  bar.className='af-bar';
+  bar.innerHTML='<button data-request="quote" class="cta" type="button" aria-haspopup="dialog">'+quote+' <span aria-hidden="true">↗</span></button><button type="button" class="af-write" aria-haspopup="dialog" data-request="letter">'+write+' <span aria-hidden="true">↗</span></button>';
+  foot.after(bar);
+  foot.classList.add('af-feedback');
+  const chapter=document.querySelector('body.reading .chapter .wrap');
+  if(chapter && !chapter.querySelector('[data-request]')) {
+    const offer=bar.firstElementChild.cloneNode(true);
+    offer.classList.add('af-apply');
+    chapter.append(offer);
+  }
+  function create(mode) {
+    const letter=mode==='letter';
+    const title=letter?write:quote;
+    const dialog=document.createElement('dialog');
+    dialog.className='af-modal';
+    dialog.dataset.mode=mode;
+    dialog.setAttribute('aria-labelledby','af-heading-'+mode);
+    dialog.innerHTML=`
+      <div class="af-card">
+        <button type="button" class="af-dismiss" aria-label="${tr('Закрыть','Close')}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
+        <div class="caption">AVIAFORCE</div>
+        <h2 tabindex="-1" autofocus id="af-heading-${mode}">${title}</h2>
+        <form method="post" action="https://api.web3forms.com/submit">
+          <div class="af-pair">
+            <label>${tr('Ваше имя','Your name')}<input name="name" autocomplete="name" maxlength="90" placeholder="${tr('Имя или компания','Name or company')}"></label>
+            <label>${tr('Почта для ответа','Reply email')} *<input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="180" pattern=".+@.+[.].+" placeholder="name@company.com"></label>
+          </div>
+          ${letter?'':`<label>${tr('Срок поставки','Priority')}<select name="priority"><option value="planned">${tr('Плановая поставка','Scheduled delivery')}</option><option value="urgent">${tr('Срочная поставка','Urgent delivery')}</option></select></label>`}
+          <label>${letter?tr('Сообщение','Message'):tr('Запчасти и оборудование','Parts and equipment')} *
+            <textarea name="message" rows="4" required maxlength="6500" placeholder="${letter?tr('Чем мы можем помочь?','How can we help?'):tr('Укажите P/N или название детали, количество и нужную дату. Можно вставить список из таблицы.','Enter part numbers or names, quantities and required dates. You can paste a list from a spreadsheet.')}"></textarea>
+          </label>
+          <input type="checkbox" name="botcheck" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="af-consent"><input type="checkbox" required><span>${tr('Согласен на обработку данных для ответа на мой запрос и передачу через Web3Forms.','I agree to my details being sent via Web3Forms and used to respond to my enquiry.')}</span></label>
+          <p class="af-alert" role="alert" hidden>${tr('Не удалось подтвердить отправку. Повторите попытку или напишите на','Delivery was not confirmed. Try again or email')} <a href="mailto:${contact}">${contact}</a>.</p>
+          <div class="af-send"><button type="submit">${letter?tr('Отправить письмо','Send message'):tr('Отправить заявку','Send request')}</button><span>${tr('Файлы можно отправить на','Send attachments to')} <a href="mailto:${contact}">${contact}</a></span></div>
+        </form>
+        <div class="af-result" role="status" hidden><p>${tr('Ответим на указанную вами почту.','We will reply to the email address you provided.')}</p><button type="button">${tr('Готово','Done')}</button></div>
+      </div>`;
+    document.body.append(dialog);
+    const form=dialog.querySelector('form'), result=dialog.querySelector('.af-result'), alert=dialog.querySelector('.af-alert');
+    const heading=dialog.querySelector('h2'), submit=form.querySelector('button'), sendLabel=submit.textContent;
+    const field=n=>form.elements.namedItem(n);
+    const sync=()=>document.dispatchEvent(new Event('request-dialog'));
+    const close=()=>dialog.close();
+    dialog.querySelector('.af-dismiss').onclick=close;
+    dialog.querySelector('.af-result button').onclick=close;
+    dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
+    const reset=()=>{
+      heading.textContent=title;
+      form.hidden=false;
+      result.hidden=true;
+    };
+    dialog.addEventListener('close',()=>{sync();if(!result.hidden)reset()});
+    field('message').addEventListener('input',()=>field('message').setCustomValidity(''));
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(submit.disabled || field('botcheck').checked)return;
+      const message=field('message').value.trim();
+      if(!message) {
+        field('message').setCustomValidity(tr('Введите текст запроса.','Enter a message.'));
+        field('message').reportValidity();
+        return;
+      }
+      const subject=letter?'Письмо':field('priority').value==='urgent'?'СРОЧНАЯ ЗАЯВКА':'Запрос цены';
+      const data={
+        access_key:'93b903ab-5de3-4de4-a452-4520d92ac7a3', subject:'AVIAFORCE — '+subject+' ('+(ru?'RU':'EN')+')',
+        from_name:'AVIAFORCE', email:field('email').value.trim(),
+        name:field('name').value.trim()||'—',message,
+        'Страница':location.origin+location.pathname, 'Тип запроса':subject,
+        botcheck:false
+      };
+      const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),24000);
+      alert.hidden=true;
+      submit.disabled=true;
+      submit.textContent=tr('Отправляем…','Sending…');
+      form.setAttribute('aria-busy','true');
+      Array.from(form.elements).forEach(f=>f.disabled=true);
+      try {
+        const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data),signal:abort.signal,credentials:'omit'});
+        const responseData=await response.json();
+        if(!response.ok||responseData.success!==true)throw new Error('Rejected');
+        form.reset();
+        form.hidden=true;
+        result.hidden=false;
+        heading.textContent=letter?tr('Письмо отправлено','Message sent'):tr('Заявка отправлена','Request sent');
+        if(dialog.open)heading.focus();
+      } catch {
+        alert.hidden=false;
+        if(dialog.open)alert.scrollIntoView({block:'nearest'});
+      } finally {
+        clearTimeout(timer);
+        form.removeAttribute('aria-busy');
+        Array.from(form.elements).forEach(f=>f.disabled=false);
+        submit.textContent=sendLabel;
+      }
+    });
+    return type=>{
+      if(!letter && !submit.disabled && type!=='quote')field('priority').value=type;
+      dialog.showModal();
+      dialog.scrollTop=0;
+      sync();
+    };
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('[data-request]');
+    if(!button || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
+    const type=button.dataset.request, mode=type==='letter'?'letter':'quote';
+    if(!forms.has(mode))forms.set(mode,create(mode));
+    forms.get(mode)(type);
+    e.preventDefault();
+  });
 })();

@@ -1,3 +1,8 @@
+// Preserve deep links on HTTP visits while Pages serves both protocols.
+if (location.protocol === 'http:' && ['aviaforce.ru','www.aviaforce.ru'].includes(location.hostname)) {
+  location.replace('https://aviaforce.ru' + location.pathname + location.search + location.hash);
+}
+
 (function(){
 'use strict';
 document.documentElement.classList.add('js');

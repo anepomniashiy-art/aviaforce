@@ -138,8 +138,8 @@ html:has(#film[open]){overflow:hidden}
  .take:not(.current) *,.take:not(.current) *:after,.held .hero *,.held .hero *:before,.held .hero *:after{animation-play-state:paused!important}
  .take:not(.current) .pin{opacity:0;transition:opacity .25s}
  .take.incoming .plane,.take.incoming .engine,.take.incoming .apron{animation:none}
- .seen .gear-links a,.seen .rowlink,.seen .catalog details,.seen .warehouse .metric,.seen .warehouse-desc,.seen .list:not(.catalog .list) details,.seen .statement,.seen .context,.seen .download,.seen .audience-grid h3,#contact.seen .email{animation:section-in .82s var(--delay,0s) var(--swing) backwards}
- .seen .context{--delay:.15s}.seen .download{--delay:.27s}
+ .seen .gear-links a,.seen .rowlink,.seen .catalog details,.seen .warehouse .metric,.seen .warehouse-desc,.seen .list:not(.catalog .list) details,.seen .statement,.seen .context,.seen .download,.seen .audience-grid h2,.purchases.seen h2,.purchases.seen .cta,#contact.seen .email{animation:section-in .82s var(--delay,0s) var(--swing) backwards}
+ .purchases.seen .cta,.seen .context{--delay:.15s}.seen .download{--delay:.27s}
  .seen .photo,.seen .tech,.seen .feature-photo{animation:aperture 1.23s var(--delay,0s) var(--reveal) backwards}
  #home .seen .photo:after,#home .seen .tech:after,.seen .feature-photo:after{animation:wipe 1.32s var(--delay,0s) var(--reveal) backwards}
  .seen .statement strong{animation:mask-in 1.1s var(--swing)}

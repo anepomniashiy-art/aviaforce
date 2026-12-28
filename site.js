@@ -448,12 +448,9 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
   const catalog=ru?'./catalog.html':'./en-catalog.html';
   const arrow='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
-  const catalogLink=make('a','af-catalog-nav',tr('Каталог','Catalogue'));
-  catalogLink.href=catalog;
-  document.querySelector('.header .tools')?.prepend(catalogLink);
-  if(document.body.dataset.page==='catalog')catalogLink.setAttribute('aria-current','page');
   // Keep all existing catalogue categories, but make the actual catalogue entrance unmistakable.
   for(const aside of document.querySelectorAll('.browse-index')){
+    if(aside.querySelector('.af-catalog-search'))continue;
     const a=aside.querySelector('a[href$="catalog.html"]');
     if(!a)continue;
     const header=a.parentElement;

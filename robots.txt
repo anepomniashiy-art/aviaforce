@@ -1,3 +1,10 @@
 User-agent: *
 Allow: /
 Sitemap: https://aviaforce.ru/sitemap.xml
+
+User-agent: Yandex
+Allow: /
+Clean-param: v
+Clean-param: q&from /catalog.html
+Clean-param: q&from /en-catalog.html
+Sitemap: https://aviaforce.ru/sitemap.xml

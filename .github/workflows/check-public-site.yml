@@ -60,13 +60,17 @@ jobs:
                       assert b'createViewer' in data and b'ArrowRight' in data
                   elif url.endswith('directory.js'):
                       assert b'AviaBook' in data and b'ADTS' in data
+                  elif url.endswith('robots.txt'):
+                      assert b'Sitemap: https://aviaforce.ru/sitemap.xml' in data and b'Clean-param:' in data
                   elif url.endswith('.xml'):
                       assert len(fromstring(data))==276
                   else:
                       assert b'AVIAFORCE' in data and b'info@aviaforce.ru' in data
                       if url==root:
                           assert b'./testing.html' in data and b'./ground.html' in data
-                          assert b'href="./catalog.html"' not in data
+                          assert b'href="./catalog.html">' in data
+                          assert b'rel="canonical" href="https://aviaforce.ru/"' in data
+                          assert b'property="og:url"' in data
                       if url.endswith(('ground.html','testing.html')):
                           photos=set(re.findall(rb'src="./media/equipment/([gt][0-9]+[.]webp)"',data))
                           assert len(photos)==(21 if 'testing' in url else 28)
@@ -76,7 +80,7 @@ jobs:
               except Exception as exc:
                   print('Check failed',url,type(exc).__name__,str(exc)[:120])
                   return None
-          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml','style.css','site.js','directory.js')]+['https://www.aviaforce.ru/']
+          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml','robots.txt','style.css','site.js','directory.js')]+['https://www.aviaforce.ru/']
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               checks=list(pool.map(test,pages))
               photos=set().union(*(c or set() for c in checks))

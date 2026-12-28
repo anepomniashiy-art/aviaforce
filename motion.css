@@ -249,6 +249,12 @@ html:has(#film[open]){overflow:hidden}
  .hero .cta{gap:.62rem;padding:.9em .95em}
  .hero .watch,.hero .cta{font-size:.88rem}
 }
+/* Keep the photo and the controls legible when the hero moves up. */
+:root:has(#purchase:target){scroll-behavior:auto}
+@media(prefers-reduced-motion:no-preference){
+ .take.current .pin{transition:opacity .2s}
+ .past-intro .take.current .pin:not(:focus-visible){opacity:0;pointer-events:none;visibility:hidden;transition:opacity .18s,visibility 0s .18s}
+}
 /* Clearance around the aircraft annotations */
 .pin b{color:#fff;font-weight:450;text-shadow:0 1px 5px #000,0 0 12px #100905}
 .pin:is(:hover,:focus-visible) b{color:#ffdcbb}
@@ -258,6 +264,9 @@ html:has(#film[open]){overflow:hidden}
 .equipment>span:after{left:auto;right:100%;transform-origin:right;transform:rotate(45deg)}
 @media(min-aspect-ratio:11/10) and (min-height:541px){
  .windows{--len:12.9vw}
+ .thrust>span{bottom:calc(50% + var(--len) * .71);top:auto;align-items:flex-end;border-bottom:1px solid #ffebcfb0;border-top:0}
+ .thrust>span:after{top:auto;bottom:-1px;transform:rotate(45deg)}
+ .thrust b{padding-top:0}
  .power{left:39%;top:61.5%;--len:4.7vw}
  .power>span{right:auto;left:calc(50% + var(--len) * .71)}
  .power>span:after{left:auto;right:100%;transform-origin:right;transform:rotate(45deg)}

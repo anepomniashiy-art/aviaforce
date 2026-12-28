@@ -120,6 +120,8 @@
       drawing.style.setProperty('--angle',(travel*68)+'deg');
     }
     if (inside || paused) {
+      // The aircraft moves below the controls as the hero scrolls away.
+      hero.classList.toggle('past-intro', t > .17);
       hero.style.setProperty('--parallax', (t*heroH*.24).toFixed(2)+'px');
       hero.style.setProperty('--pull', String(1+t*.14));
       hero.style.setProperty('--text-rise',(-t*heroH*.09).toFixed(2)+'px');

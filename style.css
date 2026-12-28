@@ -900,3 +900,12 @@ html:has(.af-modal[open]){overflow:hidden}
  .af-chapter-actions .af-write{font-size:.97rem}
  .af-modal[data-mode=sell] textarea{min-height:9.2rem}
 }
+
+/* Equipment gallery: isolate section navigation from the horizontal site menu. */
+.gear-intro > nav { display:flex; flex-direction:column; align-items:stretch; gap:0; min-width:0; width:100%; }
+.gear-intro > nav > h2 { margin:0 0 1.5rem; }
+.gear-intro > nav > a { min-width:0; width:100%; overflow-wrap:anywhere; }
+.gear-intro > *, .gear-section > *, .gear-links > * { min-width:0; }
+.gear-intro { grid-template-columns:minmax(0,54fr) minmax(0,40fr); }
+@media (min-width:721px) and (max-width:1239px) { .gear-intro { grid-template-columns:minmax(0,50fr) minmax(0,46fr); } }
+@media (max-width:720px) { .gear-intro { grid-template-columns:minmax(0,1fr); } }

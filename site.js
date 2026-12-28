@@ -479,6 +479,14 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
   try{const value=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(value))cart=value.filter(x=>x&&typeof x.key==='string'&&typeof x.name==='string').slice(0,80).map(x=>({key:x.key,name:x.name.slice(0,240),pn:String(x.pn||'').slice(0,100),qty:Math.max(1,Math.min(999999,parseInt(x.qty)||1))}));}catch{}
   const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(cart));}catch{}};
   const inv=document.querySelector('.inventory');
+  if(inv?.querySelector('.item-list')){
+    const returnNav=make('div','af-catalog-return');
+    const back=make('a','',tr('Вернуться в каталог','Back to catalogue'));
+    back.href=catalog;
+    try{const previous=new URL(document.referrer);const target=new URL(catalog,location.href);if(previous.origin===target.origin&&previous.pathname===target.pathname&&previous.searchParams.has('q'))back.href=target.pathname+'?'+new URLSearchParams({q:previous.searchParams.get('q')});}catch{}
+    back.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>');
+    returnNav.append(back);inv.prepend(returnNav);
+  }
   if(inv){
     const q=inv.querySelector('#catalog-input');
     if(q){q.placeholder=tr('Название или Part Number (P/N)','Part name or Part Number (P/N)');q.setAttribute('aria-label',q.placeholder);}

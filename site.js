@@ -15,7 +15,7 @@ const normalize=s=>s.toLowerCase().replaceAll('ё','е').trim();
 function search(){
  const terms=normalize(find.value).split(/\s+/).filter(Boolean);
  const found=terms.length?library.pages.map(p=>{
-   if(!document.body.dataset.page&&p.id.startsWith('catalog'))return null;
+   
    const name=normalize(p.title);
    const searchText=normalize([p.title,p.desc,p.tip,p.keywords,...(p.list||[])].join(' '));
    if(!terms.every(q=>searchText.includes(q)))return null;
@@ -54,14 +54,14 @@ function setupCatalogue(){
  const data=root.querySelector('#part-index');
  const labels=data?JSON.parse(data.content.textContent):Array.from(root.querySelectorAll('.item-list li')).map(row=>[row.textContent,row,'']);
  const normalizeName=s=>normalize(s).replace(/[^a-zа-я0-9]+/g,' ').trim();
- const items=labels.map(([label,where,section])=>({label,where,section,value:normalizeName(label+' '+section)}));
+ const items=labels.map(([label,where,section])=>({label,where,section,value:normalizeName(label+' '+section), code:normalizeName(label).replace(/ /g,'')}));
  root.querySelector('.catalog-form').hidden=false;
  function display(){
    const words=normalizeName(query.value).split(/\s+/).filter(Boolean);
    const fragment=document.createDocumentFragment();
    let n=0;
    for(const e of items){
-     const fit=words.every(word=>e.value.includes(word));
+     const fit=words.every(word=>e.value.includes(word)) || (!!words.length && /[0-9]/.test(query.value) && e.code.includes(words.join('')));
      if(fit)++n;
      if(!data){e.where.hidden=!fit;continue}
      if(!fit||!words.length)continue;
@@ -72,9 +72,11 @@ function setupCatalogue(){
    if(data){list.replaceChildren(fragment);list.hidden=!words.length;table.hidden=!!words.length}
    results.textContent=String(n).replace(/\B(?=(\d{3})+(?!\d))/g,document.documentElement.lang==='ru'?' ':',');
    root.querySelector('#no-matches').hidden=n!==0;
+   root.dispatchEvent(new Event('af-catalog-results'));
  }
  query.addEventListener('input',display);
  root.querySelector('#clear-index').addEventListener('click',()=>{query.value='';display();query.focus()});
+ if(data&&!offline){query.value=(new URLSearchParams(location.search).get('q')||query.value).slice(0,80);}
  if(query.value)display();
 }
 
@@ -415,7 +417,12 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
         submit.textContent=sendLabel;
       }
     });
-    return type=>{
+    return (type,cartText)=>{
+      if(cartText && mode==='quote' && !submit.disabled) {
+        const fieldMessage=field('message');
+        fieldMessage.value=cartText;
+        fieldMessage.setCustomValidity('');
+      }
       if(mode==='quote' && !submit.disabled)field('priority').value=type==='urgent'?'urgent':'planned';
       dialog.showModal();
       dialog.scrollTop=0;
@@ -427,7 +434,126 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
     if(!button || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
     const type=button.dataset.request, mode=type==='letter'||type==='sell'?type:'quote';
     if(!forms.has(mode))forms.set(mode,create(mode));
-    forms.get(mode)(type);
+    forms.get(mode)(type,button.dataset.cartText);
     e.preventDefault();
   });
+})();
+
+
+// Direct catalogue access and a persistent, editable request list.
+(() => {
+  'use strict';
+  if(window.AviaText)return;
+  const ru=document.documentElement.lang==='ru', tr=(a,b)=>ru?a:b;
+  const catalog=ru?'./catalog.html':'./en-catalog.html';
+  const arrow='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>';
+  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+  const catalogLink=make('a','af-catalog-nav',tr('Каталог','Catalogue'));
+  catalogLink.href=catalog;
+  document.querySelector('.header .tools')?.prepend(catalogLink);
+  if(document.body.dataset.page==='catalog')catalogLink.setAttribute('aria-current','page');
+  // Keep all existing catalogue categories, but make the actual catalogue entrance unmistakable.
+  for(const aside of document.querySelectorAll('.browse-index')){
+    const a=aside.querySelector('a[href$="catalog.html"]');
+    if(!a)continue;
+    const header=a.parentElement;
+    const h=header.querySelector('h2');
+    if(h){h.className='af-catalog-heading';h.textContent=tr('Каталог авиазапчастей','Aircraft parts catalogue');}
+    a.classList.add('af-catalog-cta');
+    a.replaceChildren(document.createTextNode(tr('Перейти в каталог','Open catalogue')));
+    a.insertAdjacentHTML('beforeend',arrow);
+    const form=make('form','af-catalog-search');
+    form.action=catalog;form.method='get';form.setAttribute('role','search');
+    const input=make('input');input.type='search';input.name='q';input.maxLength=80;
+    input.placeholder=tr('Название или Part Number (P/N)','Part name or Part Number (P/N)');input.setAttribute('aria-label',input.placeholder);
+    const button=make('button','',tr('Найти','Search'));button.type='submit';
+    form.append(input,button);
+    const right=aside.querySelector('.wrap > div:nth-child(2)')||header;
+    right.prepend(form);
+    const hint=make('p','af-search-hint',tr('Поиск по наименованиям и обозначениям из каталога.','Search names and identifiers in the catalogue.'));
+    form.after(hint);
+  }
+  // The stored catalogue index contains descriptions, not a separate verified P/N column.
+  const storageKey='aviaforce-request-v1';
+  let cart=[];
+  try{const value=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(value))cart=value.filter(x=>x&&typeof x.key==='string'&&typeof x.name==='string').slice(0,80).map(x=>({key:x.key,name:x.name.slice(0,240),pn:String(x.pn||'').slice(0,100),qty:Math.max(1,Math.min(999999,parseInt(x.qty)||1))}));}catch{}
+  const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(cart));}catch{}};
+  const inv=document.querySelector('.inventory');
+  if(inv){
+    const q=inv.querySelector('#catalog-input');
+    if(q){q.placeholder=tr('Название или Part Number (P/N)','Part name or Part Number (P/N)');q.setAttribute('aria-label',q.placeholder);}
+    const label=inv.querySelector('label[for="catalog-input"]');if(label)label.textContent=q.placeholder;
+  }
+  const dock=make('button','af-cart-dock');dock.type='button';dock.setAttribute('aria-haspopup','dialog');dock.hidden=true;document.body.append(dock);
+  if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)return;
+  const dialog=make('dialog','af-modal af-cart');dialog.setAttribute('aria-labelledby','af-cart-title');
+  const card=make('div','af-card');const close=make('button','af-dismiss','×');close.type='button';close.setAttribute('aria-label',tr('Закрыть','Close'));close.onclick=()=>dialog.close();
+  const title=make('h2','','');title.id='af-cart-title';
+  const rows=make('div','af-cart-rows');const empty=make('p','',tr('В заявке пока нет позиций.','No parts in your request yet.'));
+  const footer=make('div','af-cart-actions');
+  const continueBtn=make('button','af-cart-continue',tr('Продолжить подбор','Continue browsing'));continueBtn.type='button';continueBtn.onclick=()=>dialog.close();
+  const submit=make('button','af-cart-submit',tr('Оформить заявку','Request a quote'));submit.type='button';submit.dataset.request='quote';
+  // The existing RFQ handler reads the complete selection and opens its normal contact form.
+  submit.addEventListener('click',e=>{
+    if(!cart.length){e.stopPropagation();return;}
+    const msg=cart.map((x,i)=>String(i+1)+'. '+x.name+(x.pn?' | P/N: '+x.pn:'')+' | '+tr('Количество: ','Qty: ')+x.qty).join('\n');
+    if(msg.length>6500){e.stopPropagation();alert(tr('Слишком длинная заявка. Уберите часть позиций и отправьте отдельно.','Request is too long. Remove some parts and send separately.'));return;}
+    submit.dataset.cartText=msg;dialog.close();
+  });
+  footer.append(continueBtn,submit);card.append(close,title,empty,rows,footer);dialog.append(card);document.body.append(dialog);
+  const selected=make('p','sr');selected.setAttribute('role','status');document.body.append(selected);
+  function keyFor(a){const u=new URL(a.href,location.href);return u.pathname.replace(/\/en-/,'/')+u.hash;}
+  function sync(){
+    const n=cart.length;dock.hidden=!n&&!inv;dock.textContent=tr('Моя заявка','My request')+' ('+n+')';
+    title.textContent=tr('Моя заявка','My request')+' · '+n;empty.hidden=!!n;submit.disabled=!n;
+    for(const b of document.querySelectorAll('button.af-add-part')){
+      const inCart=cart.some(x=>x.key===b.dataset.key);b.textContent=inCart?tr('В заявке ✓','Added ✓'):tr('+ В заявку','+ Add to request');
+      b.setAttribute('aria-pressed',String(inCart));
+    }
+  }
+  function render(){
+    rows.replaceChildren();
+    for(const x of cart){
+      const row=make('div','af-cart-row');const name=make('strong','',x.name);
+      const pnLabel=make('label','',tr('Part Number (если известен)','Part Number (if known)'));
+      const pn=make('input');pn.type='text';pn.maxLength=100;pn.value=x.pn;pn.oninput=()=>{x.pn=pn.value;save();};pnLabel.append(pn);
+      const qtyLabel=make('label','',tr('Кол-во','Qty'));const qty=make('input');qty.type='number';qty.min='1';qty.max='999999';qty.step='1';qty.value=x.qty;qty.inputMode='numeric';qty.onchange=()=>{x.qty=Math.max(1,Math.min(999999,parseInt(qty.value)||1));qty.value=x.qty;save();};qtyLabel.append(qty);
+      const remove=make('button','af-cart-remove',tr('Удалить','Remove'));remove.type='button';remove.onclick=()=>{cart=cart.filter(i=>i.key!==x.key);save();render();sync();};
+      const fields=make('div','af-cart-fields');fields.append(pnLabel,qtyLabel,remove);row.append(name,fields);rows.append(row);
+    }
+    sync();
+  }
+  function open(){render();dialog.showModal();}
+  dock.onclick=open;
+  function add(item){
+    if(cart.some(x=>x.key===item.key)){open();return;}
+    if(cart.length>=80){open();return;}
+    cart.push(item);save();sync();selected.textContent=tr('Добавлено в заявку: ','Added to request: ')+item.name;
+  }
+  function decorate(){
+    if(!inv)return;
+    for(const li of inv.querySelectorAll('.item-list li,.search-hits li')){
+      if(li.querySelector('.af-add-part'))continue;
+      const a=li.querySelector('a');if(!a)continue;
+      const name=(a.querySelector('span')?.textContent||a.textContent).trim();
+      const key=keyFor(a);if(!name)continue;
+      const button=make('button','af-add-part');button.type='button';button.dataset.key=key;button.onclick=()=>add({key,name,pn:'',qty:1});li.append(button);
+    }
+    sync();
+  }
+  if(inv){
+    const q=inv.querySelector('#catalog-input');
+    const helper=make('div','af-inventory-help');
+    const copy=make('p','',tr('Выберите нужные позиции и добавьте их в заявку. Наличие и точный P/N уточним при обработке.','Add the parts you need to your request. We will confirm availability and exact P/N.'));
+    const custom=make('button','af-custom-part',tr('Не нашли деталь? Добавить свой P/N','Can’t find a part? Add your P/N'));custom.type='button';
+    custom.onclick=()=>{
+      const query=(q?.value||'').trim();
+      const key='custom:'+Date.now();add({key,name:query||tr('Запчасть по запросу','Part on request'),pn:query,qty:1});open();
+    };
+    helper.append(copy,custom);
+    inv.querySelector('.catalog-form')?.after(helper);
+    inv.addEventListener('af-catalog-results',decorate);
+    decorate();
+  }
+  sync();
 })();

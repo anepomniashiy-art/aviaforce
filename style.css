@@ -954,7 +954,14 @@ html[lang="en"] .item-list li:has(.af-add-part) .af-add-part{min-width:8.75rem}
 @media(max-width:740px){.browse-index .wrap{grid-template-columns:minmax(0,1fr);gap:1.4rem}.search-hits li:has(.af-add-part){align-items:center;padding:.6em 0}.search-hits li:has(.af-add-part) a{padding:.1rem 0}.af-add-part{font-size:.82rem;padding:.5em .55em}}
 @media(max-width:480px){.af-cart-fields{grid-template-columns:minmax(0,1fr) 4.5rem}.af-cart-remove{justify-self:start;grid-column:1/-1;min-height:35px}.af-catalog-search input{font-size:.9rem}.af-catalog-search button{padding-inline:.65em}}
 
-/* Keep the route back to catalogue categories visible while browsing parts. */
-.af-catalog-return{position:sticky;top:0;z-index:6;display:flex;align-items:center;padding:.45rem 0 .6rem;margin:0 0 1.1rem;background:var(--paper);border-bottom:1px solid #c7c9c3}
-.af-catalog-return a{display:inline-flex;align-items:center;gap:.65rem;min-height:44px;padding:.6rem .95rem;background:#f0c397;color:var(--ink);border:1px solid #79502c;border-radius:3px;font-weight:520;line-height:1.2}
-.af-catalog-return a:hover{background:#e9b88b}.af-catalog-return svg{flex:none;width:19px;height:19px}
+/* Compact, persistent catalogue navigation aligned with the index heading. */
+.inventory:has(.af-catalog-return){padding-block-start:clamp(1.4rem,3vw,3.1rem)}
+.af-catalog-return{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:clamp(1.2rem,2.7vw,2.8rem);padding:.22rem 0;margin:0;background:var(--paper)}
+.af-catalog-return>a{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;padding:.3rem 0;background:transparent;color:#674326;border:0;font:500 clamp(.9rem,1.04vw,1.15rem)/1.3 var(--sans);width:fit-content}
+.af-catalog-return>a:hover{text-decoration:underline;text-underline-offset:.25em}
+.af-catalog-return>a svg{flex:none;width:21px;height:21px}
+.af-catalog-return>.index-head{min-width:0;border-inline-start:1px solid #c7c9c3;padding-inline-start:clamp(1.2rem,2.7vw,2.8rem)}
+.af-catalog-return .index-head .caption::before{display:none}
+.af-catalog-return .qresult{white-space:nowrap;margin-inline-start:auto}
+.inventory:has(.af-catalog-return) .catalog-form{margin-top:clamp(.8rem,1.4vw,1.4rem)}
+@media(max-width:700px){.af-catalog-return{grid-template-columns:minmax(0,1fr);row-gap:.12rem;padding-bottom:.55rem}.af-catalog-return>.index-head{border:0;padding:0}.af-catalog-return .index-head .caption{max-width:73%}}

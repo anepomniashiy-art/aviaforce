@@ -485,7 +485,7 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
     back.href=catalog;
     try{const previous=new URL(document.referrer);const target=new URL(catalog,location.href);if(previous.origin===target.origin&&previous.pathname===target.pathname&&previous.searchParams.has('q'))back.href=target.pathname+'?'+new URLSearchParams({q:previous.searchParams.get('q')});}catch{}
     back.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>');
-    returnNav.append(back);inv.prepend(returnNav);
+    returnNav.append(back);const indexHead=inv.querySelector('.index-head');if(indexHead)returnNav.append(indexHead);inv.prepend(returnNav);
   }
   if(inv){
     const q=inv.querySelector('#catalog-input');

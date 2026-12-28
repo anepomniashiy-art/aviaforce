@@ -523,7 +523,8 @@ summary i:before,summary i:after{height:1.15px}
 .warehouse-desc,.chapter .wrap>p{font-weight:360}
 .audience-grid h2,.reference h2,.choice h3,.faqs h2,.footnotes h2:not(.caption),.contextblock h2{font-weight:345;letter-spacing:-.038em}
 .audience-grid h2{font-size:clamp(2rem,3.85vw,4.45rem);line-height:1.1;text-wrap:balance}
-@media(min-width:961px){.faqs{grid-template-columns:42% minmax(0,1fr)}}
+@media(min-width:961px){.faqs{grid-template-columns:42% minmax(0,1fr);gap:8%}}
+@media(min-width:741px) and (max-width:960px){.faqs,.audience-grid,.reference .wrap{grid-template-columns:40% minmax(0,1fr);gap:5%}}
 @media(max-width:740px){.audience-grid h2{font-size:clamp(2rem,8vw,2.7rem)}}
 .wing,.art-air .chapter-photo,.art-cloudscape .chapter-photo{background:url("./media/flight.webp") 56% 51%/cover no-repeat}
 .art-hangar .chapter-photo{background-image:url("./media/apron.webp");background-position:53% 56%}
@@ -883,7 +884,7 @@ html:has(.af-modal[open]){overflow:hidden}
 }
 @media(max-width:740px){
  .purchases{--photo-height:min(78vw,29rem)}
- .purchases .wrap{min-height:0;padding-block:var(--gap) calc(var(--photo-height) * .84)}
+ .purchases .wrap{min-height:0;padding-block:var(--gap) calc(var(--photo-height) * .93)}
  .purchase-photo{height:var(--photo-height);top:auto;object-position:94% center}
  .purchases:after{top:auto;height:var(--photo-height);background:linear-gradient(#12181b,rgba(18,24,27,.85) 10%,rgba(18,24,27,.1) 28%,transparent 45%)}
  .purchases h2{font-size:clamp(1.87rem,9.25vw,3.4rem);margin-block:1.4rem 1.9rem}

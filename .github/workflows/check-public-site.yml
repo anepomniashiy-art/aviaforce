@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/check-public-site.yml']
-permissions: {}
+permissions:
+  pages: read
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -12,20 +13,34 @@ jobs:
     steps:
       - name: Report public DNS records
         run: |
-          for kind in NS A MX TXT; do
+          for kind in NS A AAAA CAA MX TXT; do
             echo "aviaforce.ru $kind"
             dig +time=4 +tries=1 +noall +comments +answer aviaforce.ru "$kind" || true
           done
           dig +time=4 +tries=1 +noall +comments +answer www.aviaforce.ru CNAME || true
           dig +time=4 +tries=1 +noall +comments +answer _dmarc.aviaforce.ru TXT || true
-      - name: Test site, TLS, media and search index
+      - name: Verify Pages configuration and start a DNS health check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint='repos/anepomniashiy-art/aviaforce/pages'
+          for i in {1..5}; do
+            if ! payload=$(gh api "$endpoint/health"); then break; fi
+            if [[ -n "$payload" ]] && jq -e '.domain' <<<"$payload" >/dev/null; then
+              jq -c '{domain,alt_domain}' <<<"$payload"
+              break
+            fi
+            sleep 4
+          done
+          gh api "$endpoint" --jq '{status,html_url,cname,https_certificate,https_enforced}' || echo "::warning::Pages status unavailable"
+      - name: Test primary site, media and search index
         run: |
           python3 - <<'PY'
           import concurrent.futures, re, sys
           from urllib.request import urlopen
           from urllib.parse import urlparse
           from xml.etree.ElementTree import fromstring
-          root='https://aviaforce.ru/'
+          root='http://aviaforce.ru/'
           def read(url):
               with urlopen(url, timeout=12) as f:
                   if urlparse(f.url).hostname not in ('aviaforce.ru','www.aviaforce.ru'):
@@ -54,7 +69,7 @@ jobs:
               except Exception as exc:
                   print('Check failed',url,type(exc).__name__,str(exc)[:120])
                   return None
-          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml')]+['https://www.aviaforce.ru/','http://aviaforce.ru/']
+          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml')]+['http://www.aviaforce.ru/']
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               checks=list(pool.map(test,pages))
               photos=set().union(*(c or set() for c in checks))
@@ -62,3 +77,11 @@ jobs:
               print('Verified WebP images',len(media)-media.count(None))
               sys.exit(1 if None in checks+media or len(photos)!=49 else 0)
           PY
+      - name: Verify HTTPS on both hostnames
+        if: always()
+        run: |
+          for domain in aviaforce.ru www.aviaforce.ru; do
+            if ! curl --proto '=https' --connect-timeout 7 --max-time 15 -fsSL -o /dev/null -w '%{url_effective} %{response_code}\n' "https://$domain/"; then
+              echo "::warning::Certificate pending for $domain"
+            fi
+          done

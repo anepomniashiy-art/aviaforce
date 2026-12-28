@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/check-public-site.yml']
+    paths: ['.github/workflows/check-public-site.yml', 'CNAME']
 permissions:
   pages: read
 jobs:
@@ -19,20 +19,18 @@ jobs:
           done
           dig +time=4 +tries=1 +noall +comments +answer www.aviaforce.ru CNAME || true
           dig +time=4 +tries=1 +noall +comments +answer _dmarc.aviaforce.ru TXT || true
-      - name: Verify Pages configuration and start a DNS health check
+          dig +time=4 +tries=1 +noall +comments +answer _github-pages-challenge-anepomniashiy-art.aviaforce.ru TXT | sed 's/IN[[:space:]]*TXT.*/IN TXT [present]/' || true
+      - name: Inspect Pages after the build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           endpoint='repos/anepomniashiy-art/aviaforce/pages'
-          for i in {1..5}; do
-            if ! payload=$(gh api "$endpoint/health"); then break; fi
-            if [[ -n "$payload" ]] && jq -e '.domain' <<<"$payload" >/dev/null; then
-              jq -c '{domain,alt_domain}' <<<"$payload"
-              break
-            fi
-            sleep 4
+          for i in {1..10}; do
+            sleep 5
+            if ! payload=$(gh api "$endpoint" --jq '{status,html_url,cname,https_certificate,https_enforced}'); then break; fi
+            echo "$payload"
+            if [[ "$i" -gt 3 ]] && jq -e '.status=="built"' <<<"$payload" >/dev/null; then break; fi
           done
-          gh api "$endpoint" --jq '{status,html_url,cname,https_certificate,https_enforced}' || echo "::warning::Pages status unavailable"
       - name: Test primary site, media and search index
         run: |
           python3 - <<'PY'

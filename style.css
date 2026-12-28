@@ -866,3 +866,31 @@ html:has(.af-modal[open]){overflow:hidden}
  .af-modal[open]{animation:af-enter .3s ease-out}
  @keyframes af-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Purchasing is a separate action from an RFQ. */
+.purchases{background:var(--paper);color:var(--ink);scroll-margin-top:1.5rem}
+.purchases .wrap{display:grid;grid-template-columns:23% minmax(0,1fr) auto;align-items:center;padding-block:clamp(2.6rem,4.1vw,4.7rem);border-bottom:1px solid #bfbfb9}
+.purchases h2{font:360 clamp(2rem,3.05vw,3.68rem)/1.1 var(--display);letter-spacing:-.038em;text-wrap:balance;margin-right:1.4rem}
+.purchases .cta{gap:1.55em;color:#fff;background:#191c1b;white-space:nowrap}
+.purchases .cta:hover{color:#fff;background:#744725}
+.af-chapter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.85rem 1.6rem;margin-top:1.8rem}
+.af-chapter-actions .cta{gap:1.4rem}
+.af-chapter-actions .af-write{color:var(--paper)}
+.af-chapter-actions .af-write:hover{color:var(--copper)}
+.af-modal[data-mode=sell] textarea{min-height:8.2rem}
+@media(max-width:1040px){
+ .purchases .wrap{grid-template-columns:23% minmax(0,1fr);row-gap:1.5rem;align-items:start}
+ .purchases .caption{margin-top:.6em}
+ .purchases .cta{grid-column:2;justify-self:start}
+}
+@media(max-width:760px){
+ .purchases .wrap{display:flex;flex-direction:column;align-items:start;gap:1.4rem;padding-block:2.65rem}
+ .purchases .caption{margin-top:0}
+ .purchases h2{font-size:clamp(1.75rem,7.25vw,2.6rem);max-width:14em;margin:0}
+ .purchases .cta{gap:1rem}
+}
+@media(max-width:580px){
+ .af-bar .cta{width:100%}
+ .af-chapter-actions .af-write{font-size:.97rem}
+ .af-modal[data-mode=sell] textarea{min-height:9.2rem}
+}

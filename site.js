@@ -279,7 +279,7 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
  });
 })();
 
-// Both enquiry types use the same public Web3Forms delivery alias.
+// Supply requests, purchase offers and general messages use the same public Web3Forms delivery alias.
 (() => {
   'use strict';
   const foot = document.querySelector('#contact .feedback');
@@ -287,21 +287,44 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
   const ru=document.documentElement.lang === 'ru', tr=(a,b)=>ru?a:b;
   const quote=tr('Запросить цену','Request a quote'), write=tr('Написать письмо','Send a message');
   const contact='info@aviaforce.ru';
+  const sell=tr('Предложить к продаже','Send us an offer');
+  const salesLabel=tr('Продать нам','Sell to us');
   const forms=new Map();
+  const quickMenu=document.querySelector('#explorer .quicknav');
+  if(quickMenu) {
+    const link=document.createElement('a');
+    link.href=(ru?'./index.html':'./en.html')+'#purchase';
+    link.textContent=salesLabel;
+    quickMenu.querySelector('[data-t="nav.4"]')?.before(link);
+  }
   const bar=document.createElement('div');
   bar.className='af-bar';
   bar.innerHTML='<button data-request="quote" class="cta" type="button" aria-haspopup="dialog">'+quote+' <span aria-hidden="true">↗</span></button><button type="button" class="af-write" aria-haspopup="dialog" data-request="letter">'+write+' <span aria-hidden="true">↗</span></button>';
+  const sellButton=bar.lastElementChild.cloneNode(true);
+  sellButton.dataset.request='sell';
+  sellButton.firstChild.textContent=salesLabel+' ';
+  bar.firstElementChild.after(sellButton);
   foot.after(bar);
   foot.classList.add('af-feedback');
   const chapter=document.querySelector('body.reading .chapter .wrap');
   if(chapter && !chapter.querySelector('[data-request]')) {
-    const offer=bar.firstElementChild.cloneNode(true);
-    offer.classList.add('af-apply');
-    chapter.append(offer);
+    const title=document.body.dataset.page;
+    const buttons=document.createElement('div');
+    buttons.className='af-chapter-actions';
+    if(title!=='partnership')buttons.append(bar.firstElementChild.cloneNode(true));
+    if(['company','partnership','warehouse'].includes(title)){
+      const action=sellButton.cloneNode(true);
+      action.firstChild.textContent=sell+' ';
+      if(title==='partnership')action.className='cta';
+      buttons.append(action);
+    }
+    chapter.append(buttons);
   }
   function create(mode) {
-    const letter=mode==='letter';
-    const title=letter?write:quote;
+    const letter=mode==='letter', selling=mode==='sell';
+    const title=letter?write:selling?sell:quote;
+    const aircraftHint=tr('Модель, год выпуска, MSN, местонахождение, статус, цена и срок передачи. Укажите то, что уже известно.','Model, year, MSN, location, status, asking price and handover date. Share whatever information you have.');
+    const partsHint=tr('Название или P/N, количество, состояние и цена. Можно вставить список из таблицы.','Part name or P/N, quantity, condition and asking price. You can paste a list from a spreadsheet.');
     const dialog=document.createElement('dialog');
     dialog.className='af-modal';
     dialog.dataset.mode=mode;
@@ -316,14 +339,14 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
             <label>${tr('Ваше имя','Your name')}<input name="name" autocomplete="name" maxlength="90" placeholder="${tr('Имя или компания','Name or company')}"></label>
             <label>${tr('Почта для ответа','Reply email')} *<input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="180" pattern=".+@.+[.].+" placeholder="name@company.com"></label>
           </div>
-          ${letter?'':`<label>${tr('Срок поставки','Priority')}<select name="priority"><option value="planned">${tr('Плановая поставка','Scheduled delivery')}</option><option value="urgent">${tr('Срочная поставка','Urgent delivery')}</option></select></label>`}
-          <label>${letter?tr('Сообщение','Message'):tr('Запчасти и оборудование','Parts and equipment')} *
-            <textarea name="message" rows="4" required maxlength="6500" placeholder="${letter?tr('Чем мы можем помочь?','How can we help?'):tr('Укажите P/N или название детали, количество и нужную дату. Можно вставить список из таблицы.','Enter part numbers or names, quantities and required dates. You can paste a list from a spreadsheet.')}"></textarea>
+          ${letter?'':selling?`<label>${tr('Что вы продаёте?','What are you selling?')}<select name="item"><option value="aircraft">${tr('Самолёт','Aircraft')}</option><option value="parts">${tr('Запчасти','Spare parts')}</option></select></label>`:`<label>${tr('Срок поставки','Priority')}<select name="priority"><option value="planned">${tr('Плановая поставка','Scheduled delivery')}</option><option value="urgent">${tr('Срочная поставка','Urgent delivery')}</option></select></label>`}
+          <label>${letter?tr('Сообщение','Message'):selling?tr('Ваше предложение','Offer details'):tr('Запчасти и оборудование','Parts and equipment')} *
+            <textarea name="message" rows="4" required maxlength="6500" placeholder="${selling?aircraftHint:letter?tr('Чем мы можем помочь?','How can we help?'):tr('Укажите P/N или название детали, количество и нужную дату. Можно вставить список из таблицы.','Enter part numbers or names, quantities and required dates. You can paste a list from a spreadsheet.')}"></textarea>
           </label>
           <input type="checkbox" name="botcheck" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
           <label class="af-consent"><input type="checkbox" required><span>${tr('Согласен на обработку данных для ответа на мой запрос и передачу через Web3Forms.','I agree to my details being sent via Web3Forms and used to respond to my enquiry.')}</span></label>
           <p class="af-alert" role="alert" hidden>${tr('Не удалось подтвердить отправку. Повторите попытку или напишите на','Delivery was not confirmed. Try again or email')} <a href="mailto:${contact}">${contact}</a>.</p>
-          <div class="af-send"><button type="submit">${letter?tr('Отправить письмо','Send message'):tr('Отправить заявку','Send request')}</button><span>${tr('Файлы можно отправить на','Send attachments to')} <a href="mailto:${contact}">${contact}</a></span></div>
+          <div class="af-send"><button type="submit">${selling?tr('Отправить предложение','Send offer'):letter?tr('Отправить письмо','Send message'):tr('Отправить заявку','Send request')}</button><span>${selling?tr('Спецификацию можно прислать на','Email specifications to'):tr('Файлы можно отправить на','Send attachments to')} <a href="mailto:${contact}">${contact}</a></span></div>
         </form>
         <div class="af-result" role="status" hidden><p>${tr('Ответим на указанную вами почту.','We will reply to the email address you provided.')}</p><button type="button">${tr('Готово','Done')}</button></div>
       </div>`;
@@ -331,6 +354,10 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
     const form=dialog.querySelector('form'), result=dialog.querySelector('.af-result'), alert=dialog.querySelector('.af-alert');
     const heading=dialog.querySelector('h2'), submit=form.querySelector('button'), sendLabel=submit.textContent;
     const field=n=>form.elements.namedItem(n);
+    const offerHint=()=>{
+      if(selling)field('message').placeholder=field('item').value==='aircraft'?aircraftHint:partsHint;
+    };
+    if(selling)field('item').addEventListener('change',offerHint);
     const sync=()=>document.dispatchEvent(new Event('request-dialog'));
     const close=()=>dialog.close();
     dialog.querySelector('.af-dismiss').onclick=close;
@@ -352,7 +379,9 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
         field('message').reportValidity();
         return;
       }
-      const subject=letter?'Письмо':field('priority').value==='urgent'?'СРОЧНАЯ ЗАЯВКА':'Запрос цены';
+      const subject=selling
+        ? (field('item').value==='aircraft'?'Предложение о продаже самолёта':'Предложение о продаже запчастей')
+        : letter?'Письмо':field('priority').value==='urgent'?'СРОЧНАЯ ЗАЯВКА':'Запрос цены';
       const data={
         access_key:'93b903ab-5de3-4de4-a452-4520d92ac7a3', subject:'AVIAFORCE — '+subject+' ('+(ru?'RU':'EN')+')',
         from_name:'AVIAFORCE', email:field('email').value.trim(),
@@ -371,9 +400,10 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
         const responseData=await response.json();
         if(!response.ok||responseData.success!==true)throw new Error('Rejected');
         form.reset();
+        offerHint();
         form.hidden=true;
         result.hidden=false;
-        heading.textContent=letter?tr('Письмо отправлено','Message sent'):tr('Заявка отправлена','Request sent');
+        heading.textContent=selling?tr('Предложение отправлено','Offer sent'):letter?tr('Письмо отправлено','Message sent'):tr('Заявка отправлена','Request sent');
         if(dialog.open)heading.focus();
       } catch {
         alert.hidden=false;
@@ -386,7 +416,7 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
       }
     });
     return type=>{
-      if(!letter && !submit.disabled && type!=='quote')field('priority').value=type;
+      if(mode==='quote' && !submit.disabled)field('priority').value=type==='urgent'?'urgent':'planned';
       dialog.showModal();
       dialog.scrollTop=0;
       sync();
@@ -395,7 +425,7 @@ many('.language a').forEach(el=>el.addEventListener('click',event=>{
   document.addEventListener('click',e=>{
     const button=e.target.closest('[data-request]');
     if(!button || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
-    const type=button.dataset.request, mode=type==='letter'?'letter':'quote';
+    const type=button.dataset.request, mode=type==='letter'||type==='sell'?type:'quote';
     if(!forms.has(mode))forms.set(mode,create(mode));
     forms.get(mode)(type);
     e.preventDefault();

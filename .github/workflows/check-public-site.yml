@@ -38,10 +38,10 @@ jobs:
           from urllib.request import urlopen
           from urllib.parse import urlparse
           from xml.etree.ElementTree import fromstring
-          root='http://aviaforce.ru/'
+          root='https://aviaforce.ru/'
           def read(url):
               with urlopen(url, timeout=12) as f:
-                  if urlparse(f.url).hostname not in ('aviaforce.ru','www.aviaforce.ru'):
+                  if urlparse(f.url).scheme!='https' or urlparse(f.url).hostname!='aviaforce.ru':
                       raise ValueError('Unexpected destination')
                   body=f.read()
                   if '/media/' not in url:
@@ -54,10 +54,19 @@ jobs:
                       assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
                   elif url.endswith('.pdf'):
                       assert data.startswith(b'%PDF-')
+                  elif url.endswith('.css'):
+                      assert b'.gear-viewer' in data and b'.gear-links' in data
+                  elif url.endswith('site.js'):
+                      assert b'createViewer' in data and b'ArrowRight' in data
+                  elif url.endswith('directory.js'):
+                      assert b'AviaBook' in data and b'ADTS' in data
                   elif url.endswith('.xml'):
                       assert len(fromstring(data))==276
                   else:
                       assert b'AVIAFORCE' in data and b'info@aviaforce.ru' in data
+                      if url==root:
+                          assert b'./testing.html' in data and b'./ground.html' in data
+                          assert b'href="./catalog.html"' not in data
                       if url.endswith(('ground.html','testing.html')):
                           photos=set(re.findall(rb'src="./media/equipment/([gt][0-9]+[.]webp)"',data))
                           assert len(photos)==(21 if 'testing' in url else 28)
@@ -67,7 +76,7 @@ jobs:
               except Exception as exc:
                   print('Check failed',url,type(exc).__name__,str(exc)[:120])
                   return None
-          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml')]+['http://www.aviaforce.ru/']
+          pages=[root+f for f in ('','ground.html','testing.html','en-ground.html','en-testing.html','AVIAFORCE.pdf','catalog.html','sitemap.xml','style.css','site.js','directory.js')]+['https://www.aviaforce.ru/']
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               checks=list(pool.map(test,pages))
               photos=set().union(*(c or set() for c in checks))
@@ -75,11 +84,10 @@ jobs:
               print('Verified WebP images',len(media)-media.count(None))
               sys.exit(1 if None in checks+media or len(photos)!=49 else 0)
           PY
-      - name: Verify HTTPS on both hostnames
+      - name: Verify HTTPS and report HTTP redirects
         if: always()
         run: |
           for domain in aviaforce.ru www.aviaforce.ru; do
-            if ! curl --proto '=https' --connect-timeout 7 --max-time 15 -fsSL -o /dev/null -w '%{url_effective} %{response_code}\n' "https://$domain/"; then
-              echo "::warning::Certificate pending for $domain"
-            fi
+            curl --proto '=https' --connect-timeout 7 --retry 3 --retry-delay 4 --max-time 15 -fsSL -o /dev/null -w '%{url_effective} %{response_code}\n' "https://$domain/"
+            curl --connect-timeout 7 --max-time 15 -fsS -o /dev/null -w '%{url_effective} %{response_code} %{redirect_url}\n' "http://$domain/"
           done

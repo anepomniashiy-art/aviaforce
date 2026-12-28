@@ -953,3 +953,8 @@ html[lang="en"] .item-list li:has(.af-add-part) .af-add-part{min-width:8.75rem}
 .af-cart-submit{background:#171a19;color:#fff}.af-cart-submit:disabled{opacity:.45;cursor:default}.af-cart-continue{border:1px solid #79502c;color:#674326}
 @media(max-width:740px){.browse-index .wrap{grid-template-columns:minmax(0,1fr);gap:1.4rem}.search-hits li:has(.af-add-part){align-items:center;padding:.6em 0}.search-hits li:has(.af-add-part) a{padding:.1rem 0}.af-add-part{font-size:.82rem;padding:.5em .55em}}
 @media(max-width:480px){.af-cart-fields{grid-template-columns:minmax(0,1fr) 4.5rem}.af-cart-remove{justify-self:start;grid-column:1/-1;min-height:35px}.af-catalog-search input{font-size:.9rem}.af-catalog-search button{padding-inline:.65em}}
+
+/* Keep the route back to catalogue categories visible while browsing parts. */
+.af-catalog-return{position:sticky;top:0;z-index:6;display:flex;align-items:center;padding:.45rem 0 .6rem;margin:0 0 1.1rem;background:var(--paper);border-bottom:1px solid #c7c9c3}
+.af-catalog-return a{display:inline-flex;align-items:center;gap:.65rem;min-height:44px;padding:.6rem .95rem;background:#f0c397;color:var(--ink);border:1px solid #79502c;border-radius:3px;font-weight:520;line-height:1.2}
+.af-catalog-return a:hover{background:#e9b88b}.af-catalog-return svg{flex:none;width:19px;height:19px}
